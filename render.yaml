@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: kavren-market-intelligence
+    runtime: docker
+    plan: free
+    healthCheckPath: /health/ready
+    autoDeployTrigger: commit
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_NAME
+        value: KAVREN
+      - key: DATABASE_URL
+        sync: false
+      - key: SEED_DEMO_DATA
+        value: "true"
+      - key: SESSION_COOKIE_NAME
+        value: kavren_session
+      - key: SESSION_TTL_DAYS
+        value: "30"
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+      - key: MAX_UPLOAD_MB
+        value: "10"
+      - key: INGESTION_TOKEN
+        generateValue: true

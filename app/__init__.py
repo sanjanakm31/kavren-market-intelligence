@@ -1,0 +1,1 @@
+"""KAVREN market intelligence platform."""

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7fafc">
+  <meta name="description" content="KAVREN turns agricultural wholesale market data into clear, explainable market intelligence.">
+  <title>KAVREN — Market Intelligence</title>
+  <link rel="icon" type="image/svg+xml" href="/static/brand/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <main class="auth-screen" id="auth-screen">
+    <section class="auth-story">
+      <div class="auth-story-inner">
+        <img class="auth-logo" src="/static/brand/kavren-logo.png" alt="KAVREN — Market Intelligence. Smarter Decisions.">
+        <div class="auth-kicker"><span class="pulse-dot"></span> MARKET INTELLIGENCE PLATFORM</div>
+        <h1>Clarity for every<br><span>market movement.</span></h1>
+        <p>Understand price behaviour, compare wholesale markets and spot unusual signals with one connected intelligence workspace.</p>
+        <div class="auth-feature-list">
+          <div><span class="feature-icon green">↗</span><span><strong>Market visibility</strong><small>Prices, arrivals and market comparisons</small></span></div>
+          <div><span class="feature-icon blue">⌁</span><span><strong>Explainable signals</strong><small>See the movements that deserve attention</small></span></div>
+          <div><span class="feature-icon violet">⌗</span><span><strong>Evidence-led outlook</strong><small>Forecasts with validation, not promises</small></span></div>
+        </div>
+        <div class="auth-story-foot"><span>BUILT FOR BETTER MARKET DECISIONS</span><span>01 / 03</span></div>
+      </div>
+      <div class="auth-orbit orbit-one"></div><div class="auth-orbit orbit-two"></div>
+    </section>
+    <section class="auth-panel-wrap">
+      <div class="auth-panel">
+        <div class="auth-mobile-brand"><img src="/static/brand/kavren-logo.png" alt="KAVREN"></div>
+        <div class="auth-welcome"><div class="eyebrow">YOUR MARKET WORKSPACE</div><h2 id="auth-title">Welcome back</h2><p id="auth-subtitle">Sign in to continue to your intelligence workspace.</p></div>
+        <div class="auth-tabs"><button type="button" class="auth-tab active" id="tab-login" data-auth-mode="login">Sign in</button><button type="button" class="auth-tab" id="tab-signup" data-auth-mode="signup">Create account</button></div>
+        <form id="auth-form" novalidate>
+          <label class="auth-field" id="name-field" hidden><span>FULL NAME</span><input id="auth-name" name="full_name" type="text" autocomplete="name" minlength="2" maxlength="100" placeholder="Your name"></label>
+          <label class="auth-field"><span>EMAIL ADDRESS</span><input id="auth-email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"></label>
+          <label class="auth-field"><span>PASSWORD</span><input id="auth-password" name="password" type="password" autocomplete="current-password" required minlength="10" maxlength="128" placeholder="At least 10 characters"></label>
+          <div class="auth-password-hint" id="password-hint" hidden>Use at least 10 characters. A longer passphrase is even better.</div>
+          <button class="auth-submit" id="auth-submit" type="submit"><span id="auth-submit-label">Sign in to KAVREN</span><span aria-hidden="true">→</span></button>
+          <div class="auth-message" id="auth-message" role="alert" aria-live="polite"></div>
+        </form>
+        <div class="auth-switch" id="auth-switch">New to KAVREN? <button type="button" data-auth-mode="signup">Create an account</button></div>
+        <div class="auth-legal">By continuing, you agree to use market data responsibly. Forecasts and statistical alerts are decision-support tools, not guarantees.</div>
+      </div>
+      <div class="auth-panel-footer"><span>© 2026 KAVREN</span><span>MARKET INTELLIGENCE · SMARTER DECISIONS</span></div>
+    </section>
+  </main>
+
+  <div class="app-shell" id="app-shell" hidden>
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="KAVREN home"><img src="/static/brand/kavren-logo.png" alt="KAVREN"></a>
+      <div class="side-label">WORKSPACE</div>
+      <nav class="side-nav" aria-label="Main navigation">
+        <button class="nav-item active" data-page="overview"><span class="nav-icon">◫</span> Overview</button>
+        <button class="nav-item" data-page="markets"><span class="nav-icon">▦</span> Market explorer</button>
+        <button class="nav-item" data-page="signals"><span class="nav-icon">⌁</span> Signals & anomalies <span class="nav-count" id="signal-nav-count">—</span></button>
+        <button class="nav-item" data-page="forecast"><span class="nav-icon">↗</span> Price outlook</button>
+      </nav>
+      <div class="side-label side-label-spaced">DATA OPERATIONS</div>
+      <nav class="side-nav"><button class="nav-item" data-page="data"><span class="nav-icon">⇧</span> Data desk</button></nav>
+      <div class="sidebar-bottom">
+        <div class="source-card"><div class="source-heading"><span class="source-dot"></span> DATA ENVIRONMENT</div><strong id="source-label">Synthetic demo dataset</strong><p>Sample observations are clearly labelled. Import verified source data to extend the workspace.</p></div>
+        <div class="sidebar-footer"><span>KAVREN</span><span>v1.1.0</span></div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="crumb"><span>Workspace</span><b>/</b><strong id="breadcrumb-current">Overview</strong></div>
+        <div class="topbar-right">
+          <span class="environment-pill"><i></i> MARKET DATA WORKSPACE</span>
+          <div class="account-chip"><span class="avatar" id="user-initials">KV</span><span class="account-copy"><strong id="user-full-name">Your workspace</strong><small id="user-email">Signed in</small></span></div>
+          <button class="logout-button" id="logout-button" type="button">Sign out <span>↗</span></button>
+        </div>
+      </header>
+
+      <div class="page-wrap">
+        <div class="demo-banner" id="demo-banner"><span class="demo-banner-icon">i</span><span><strong>Synthetic demonstration data</strong> — figures are simulated and are not live market quotations.</span><a href="#" data-page-link="data">Import verified data →</a></div>
+        <section class="page-heading">
+          <div><div class="eyebrow" id="page-eyebrow">KARNATAKA · AGRICULTURAL WHOLESALE</div><h1 id="page-title">Market overview<span class="heading-period">.</span></h1><p id="page-subtitle">A clear view of price movement, arrivals and market behaviour.</p></div>
+          <div class="filters">
+            <label><span>STATE</span><select id="state-filter" aria-label="Filter by state"><option>Karnataka</option></select></label>
+            <label><span>COMMODITY</span><select id="commodity-filter" aria-label="Filter by commodity"><option>Tomato</option></select></label>
+            <button class="icon-button" id="refresh-button" title="Refresh data" aria-label="Refresh data">↻</button>
+          </div>
+        </section>
+
+        <section class="page-section active" id="page-overview">
+          <div class="section-topline"><span class="section-caption">MARKET SNAPSHOT</span><span class="updated" id="last-updated">Awaiting data…</span></div>
+          <div class="metric-grid">
+            <article class="metric-card metric-price"><div class="metric-top"><span>AVERAGE MODAL PRICE</span><span class="metric-icon icon-green">₹</span></div><div class="metric-value" id="metric-price">—</div><div class="metric-foot"><span id="metric-price-change" class="metric-change neutral">—</span><span>vs. 7 reporting days earlier</span></div></article>
+            <article class="metric-card metric-arrival"><div class="metric-top"><span>REPORTED ARRIVALS</span><span class="metric-icon icon-blue">⇣</span></div><div class="metric-value" id="metric-arrivals">—</div><div class="metric-foot"><span class="metric-note">Tonnes</span><span>latest reporting date</span></div></article>
+            <article class="metric-card metric-market"><div class="metric-top"><span>ACTIVE MARKETS</span><span class="metric-icon icon-violet">⌖</span></div><div class="metric-value" id="metric-markets">—</div><div class="metric-foot"><span class="metric-note">Reporting locations</span><span>latest reporting date</span></div></article>
+            <article class="metric-card metric-record"><div class="metric-top"><span>OBSERVATIONS</span><span class="metric-icon icon-orange">▤</span></div><div class="metric-value" id="metric-records">—</div><div class="metric-foot"><span class="metric-note">Historical records</span><span>selected state & commodity</span></div></article>
+          </div>
+          <div class="content-grid overview-charts">
+            <article class="panel trend-panel"><div class="panel-header"><div><div class="section-caption">PRICE PERFORMANCE</div><h2>Modal price trend</h2><p>Average across reporting markets · ₹ per quintal</p></div><span class="range-chip">LAST 90 REPORTING DAYS</span></div><div class="chart-legend"><span><i class="legend-dot price-dot"></i> Modal price</span><span class="chart-context" id="trend-context">—</span></div><div class="chart-wrap" id="price-chart"><div class="chart-empty">Loading price history…</div></div><div class="chart-foot"><span>Observed market prices · not forecasts</span><span id="trend-date-range">—</span></div></article>
+            <article class="panel arrivals-panel"><div class="panel-header"><div><div class="section-caption">SUPPLY MOVEMENT</div><h2>Arrival activity</h2><p>Total reported arrivals · tonnes</p></div><span class="mini-chip blue-chip">SUPPLY</span></div><div class="arrival-highlight"><strong id="arrival-total">—</strong><span>latest reporting date</span></div><div id="arrival-chart" class="arrival-chart"><div class="chart-empty">Loading arrival history…</div></div><div class="arrival-foot"><span>Daily reported quantity</span><span class="arrival-tag">MARKET SUPPLY</span></div></article>
+          </div>
+          <div class="content-grid bottom-grid">
+            <article class="panel market-panel"><div class="panel-header"><div><div class="section-caption">PRICE DISCOVERY</div><h2>Market comparison</h2><p>Latest available quote by market</p></div><button class="text-button" data-page-link="markets">Explore markets <span>→</span></button></div><div class="table-scroll"><table><thead><tr><th>MARKET</th><th>MODAL PRICE</th><th>VS STATE AVG.</th><th>ARRIVALS</th><th>REPORTED</th></tr></thead><tbody id="overview-market-rows"><tr><td colspan="5" class="table-placeholder">Loading market records…</td></tr></tbody></table></div></article>
+            <article class="panel signals-preview"><div class="panel-header"><div><div class="section-caption">EARLY WARNING</div><h2>Recent signals</h2><p>Explainable statistical flags</p></div><button class="text-button" data-page-link="signals">View all <span>→</span></button></div><div id="overview-signals" class="signal-list"><div class="chart-empty">Scanning recent observations…</div></div></article>
+          </div>
+        </section>
+
+        <section class="page-section" id="page-markets"><div class="section-intro-row"><div><div class="section-caption">MARKET EXPLORER</div><h2>Compare reporting locations</h2><p>Rank markets by their latest modal price for the selected commodity.</p></div><span class="range-chip" id="market-count-chip">— MARKETS</span></div><article class="panel full-panel"><div class="table-scroll"><table><thead><tr><th>MARKET / DISTRICT</th><th>MODAL PRICE</th><th>MIN – MAX</th><th>VS STATE AVG.</th><th>ARRIVALS</th><th>DATE</th><th>DATA</th></tr></thead><tbody id="market-explorer-rows"><tr><td colspan="7" class="table-placeholder">Loading…</td></tr></tbody></table></div></article><div class="method-note"><strong>How to read this table</strong><span>Markets are sorted by latest modal price. The state comparison uses one latest observation per market, so dates may differ where reporting is delayed.</span></div></section>
+
+        <section class="page-section" id="page-signals"><div class="section-intro-row"><div><div class="section-caption">ANOMALY MONITOR</div><h2>Signals & unusual behaviour</h2><p>Signals compare each market's latest observation with its own trailing history.</p></div><span class="range-chip" id="signal-count-chip">— SIGNALS</span></div><div class="signal-explainer"><div class="explainer-mark">i</div><div><strong>Statistical flags, not proof of market manipulation.</strong><p>Price signals use a trailing median and median absolute deviation. Arrival signals compare reported quantity with its recent median. Verify source records and local context before acting.</p></div></div><div id="signals-list" class="signals-grid"><div class="panel chart-empty">Loading anomaly signals…</div></div></section>
+
+        <section class="page-section" id="page-forecast"><div class="section-intro-row"><div><div class="section-caption">EXPERIMENTAL MODEL</div><h2>Price outlook</h2><p>Short-horizon estimates with a time-based holdout evaluation.</p></div><span class="range-chip">RIDGE REGRESSION</span></div><div class="forecast-controls panel"><label><span>MARKET</span><select id="forecast-market"></select></label><label><span>HORIZON</span><select id="forecast-horizon"><option value="7">7 calendar days</option><option value="3">3 calendar days</option><option value="14">14 calendar days</option></select></label><button class="button-primary" id="run-forecast">Run evaluation</button></div><div id="forecast-output" class="forecast-output"><div class="panel chart-empty">Choose a market and run the evaluation.</div></div><div class="method-note"><strong>Model limitations</strong><span>Forecasts use lagged modal prices and simple seasonal features only. The validation period is later in time than training data, but market closures, weather, policy, arrivals and external shocks are not modelled. Do not treat estimates as guaranteed quotes.</span></div></section>
+
+        <section class="page-section" id="page-data"><div class="section-intro-row"><div><div class="section-caption">DATA OPERATIONS</div><h2>Data desk</h2><p>Import source files, review pipeline outcomes and inspect data requirements.</p></div><span class="range-chip">CSV INGESTION</span></div><div class="data-grid">
+          <article class="panel upload-panel"><div class="section-caption">INGESTION PIPELINE</div><h2>Import market observations</h2><p class="panel-lead">Upload an official AGMARKNET / OGD export or a compatible CSV. Records are validated, normalized and upserted using a stable observation key.</p><form id="upload-form"><label class="file-drop" for="csv-file"><span class="upload-symbol">⇧</span><strong id="file-name">Choose a CSV file</strong><small>UTF-8 · maximum 10 MB · 100,000 rows</small><input id="csv-file" type="file" accept=".csv,text/csv" required></label><div class="upload-token"><label for="ingestion-token">Ingestion token <span>(only when configured by deployment)</span></label><input id="ingestion-token" type="password" placeholder="Leave blank unless configured" autocomplete="off"></div><button class="button-primary" type="submit" id="upload-button">Validate & import <span>→</span></button></form><div id="upload-result" class="upload-result" role="status" aria-live="polite"></div></article>
+          <article class="panel schema-panel"><div class="section-caption">SUPPORTED CSV SCHEMA</div><h2>Required columns</h2><p class="panel-lead">Column names are normalized. Common AGMARKNET labels such as Arrival_Date and Modal_Price are recognized.</p><div class="schema-list"><div><code>date</code><span>Observation date · YYYY-MM-DD or DD/MM/YYYY</span><b>Required</b></div><div><code>state</code><span>State / UT name</span><b>Required</b></div><div><code>market</code><span>Mandi / market name</span><b>Required</b></div><div><code>commodity</code><span>Commodity name</span><b>Required</b></div><div><code>min_price</code><span>Minimum price · ₹ / quintal</span><b>Required</b></div><div><code>max_price</code><span>Maximum price · ₹ / quintal</span><b>Required</b></div><div><code>modal_price</code><span>Modal price · ₹ / quintal</span><b>Required</b></div><div><code>district, variety, arrival_tonnes</code><span>Optional descriptive fields. Confirm arrival units before import.</span><em>Optional</em></div></div><a class="download-link" href="/static/sample_import_template.csv" download>↓ Download CSV template</a></article>
+        </div><article class="panel ingestion-history"><div class="panel-header"><div><div class="section-caption">PIPELINE AUDIT</div><h2>Recent ingestion runs</h2><p>Row counts and validation outcomes</p></div><button class="text-button" id="refresh-runs">Refresh history ↻</button></div><div class="table-scroll"><table><thead><tr><th>RUN</th><th>SOURCE</th><th>STATUS</th><th>SEEN</th><th>INSERTED</th><th>UPDATED</th><th>REJECTED</th><th>STARTED</th></tr></thead><tbody id="ingestion-runs"><tr><td colspan="8" class="table-placeholder">Loading ingestion history…</td></tr></tbody></table></div></article><div class="method-note"><strong>Live data connector status</strong><span>The Data.gov.in adapter is opt-in because this resource's API access requires approval. Import official CSV records until access is enabled. The application never silently substitutes synthetic data for an API failure.</span></div></section>
+
+        <footer class="page-footer"><span>© 2026 KAVREN · MARKET INTELLIGENCE</span><span>Prices: ₹ / quintal · Arrival unit: verify source before production analysis</span><a href="/docs" target="_blank" rel="noreferrer">API documentation ↗</a></footer>
+      </div>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
