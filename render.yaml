@@ -2,6 +2,7 @@ services:
   - type: web
     name: kavren-market-intelligence
     runtime: docker
+    region: singapore
     plan: free
     healthCheckPath: /health/ready
     autoDeployTrigger: commit
