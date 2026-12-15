@@ -14,14 +14,10 @@ Provide an inspectable forecasting experiment for a selected market and commodit
 
 ## Evaluation design
 
-Observations are sorted chronologically. Feature rows are constructed using only values before the target observation. The earliest 80% of feature rows are used for fitting and the later 20% are held out. The reported metrics are:
+The model is fit on the first 80% of chronological feature rows. Evaluation moves the forecast origin through later reporting dates. For each origin, Ridge starts with observations available on that date and feeds its own predictions into subsequent steps. The baseline repeats the last quote available at the origin.
 
-- Mean Absolute Error (MAE) for Ridge on the holdout.
-- Weighted Absolute Percentage Error (WAPE) for Ridge on the holdout.
-- MAE for a naive baseline that predicts the previous observation's price.
-- Boolean comparison indicating whether Ridge has lower holdout MAE than the naive baseline.
+Both methods are compared to the reported value exactly the selected number of calendar days later. Missing target dates are skipped and at least three evaluated origins are required. Reported metrics include Ridge MAE and WAPE, baseline MAE, the selected horizon and the number of evaluated forecasts. The model is then refit on the single-source series for the displayed outlook.
 
-The final estimator is then refit over all available feature rows to produce a recursive short-horizon estimate. Holdout metrics describe the earlier training/validation experiment; they are not a guarantee of future performance.
 
 ## Intended use
 

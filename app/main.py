@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
 from app.api.auth import router as auth_router
-from app.api.routes import router as api_router
+from app.api.routes import preview_router, router as api_router
 from app.core.config import get_settings
 from app.db.base import Base
 from app.db.session import SessionLocal, engine
@@ -68,6 +68,7 @@ def create_app(*, testing: bool = False) -> FastAPI:
 
     application.include_router(auth_router)
     application.include_router(api_router)
+    application.include_router(preview_router)
     application.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
     @application.get("/", include_in_schema=False)
