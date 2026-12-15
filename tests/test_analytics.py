@@ -55,3 +55,29 @@ def test_forecast_reports_holdout_metrics_and_baseline(client):
         assert len(result["forecast"]) == 3
         assert "naive_baseline_mae" in result
         assert "beats_naive_baseline" in result
+
+
+def test_forecast_evaluates_exact_calendar_horizon_and_rejects_mixed_series(client):
+    from sqlalchemy import select
+
+    _, factory = client
+    with factory() as db:
+        insert_series(db)
+        rows = list(db.scalars(select(MarketObservation).order_by(MarketObservation.observation_date)))
+        three_days = forecast_market_prices(rows, horizon=3)
+        seven_days = forecast_market_prices(rows, horizon=7)
+        for result in (three_days, seven_days):
+            horizon = result["horizon_days"]
+            observed = {row.observation_date: row.modal_price for row in rows}
+            split = result["training_samples"]
+            errors = [
+                abs(observed[row.observation_date + timedelta(days=horizon)] - row.modal_price)
+                for row in rows[14 + split - 1:]
+                if row.observation_date + timedelta(days=horizon) in observed
+            ]
+            assert result["validation_samples"] == len(errors)
+            assert result["naive_baseline_mae"] == round(sum(errors) / len(errors), 2)
+        assert three_days["naive_baseline_mae"] != seven_days["naive_baseline_mae"]
+        rows[0].is_synthetic = True
+        assert forecast_market_prices(rows)["data_mode"] == "mixed"
+        assert forecast_market_prices(rows)["available"] is False

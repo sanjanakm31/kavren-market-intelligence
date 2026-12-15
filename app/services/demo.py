@@ -9,11 +9,10 @@ from app.models import MarketObservation
 from app.services.ingestion.pipeline import ingest_records
 
 
-def seed_demo_data_if_empty(db: Session) -> int:
+def seed_demo_data_if_empty(db: Session, *, path: Path | None = None) -> int:
     if db.scalar(select(func.count(MarketObservation.id))) > 0:
         return 0
-    settings = get_settings()
-    path = Path(settings.demo_data_path)
+    path = path if path is not None else Path(get_settings().demo_data_path)
     if not path.is_absolute():
         path = project_root() / path
     if not path.exists():

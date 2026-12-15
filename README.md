@@ -2,6 +2,8 @@
 
 **Market intelligence. Smarter decisions.**
 
+**[Open Kavren](https://kavren-market-intelligence-cnkg.onrender.com/)** · Select **Explore sample dashboard** for an account-free, read-only workspace. The preview reads only the bundled synthetic Karnataka fixture from a separate database.
+
 KAVREN is a Karnataka-first, India-expandable agricultural wholesale market-intelligence application. It brings market observations into one workspace, compares reporting locations, tracks price and arrival behaviour, flags unusual movements, and evaluates short-horizon price estimates against a naive baseline.
 
 > **Data honesty:** the bundled workspace starts with an explicitly labelled, deterministic synthetic dataset. It is for demonstrating the product and testing the engineering workflows; it is **not** live AGMARKNET data and must never be represented as actual market quotations. Import a verified official source export before using figures for real decisions.
@@ -118,7 +120,7 @@ The Compose credentials are local-development defaults only. Change them before 
 2. Verify date coverage, field definitions, price units and arrival units.
 3. Sign in, open **Data desk**, and upload the UTF-8 CSV, or call `POST /api/v1/ingestion/csv` with a valid session cookie.
 4. Inspect the ingestion run: rows seen, inserted, updated and rejected.
-5. Check the dashboard's source label and reporting dates after import.
+5. Check the dashboard's source label and reporting dates after import. Use **Imported only** to exclude demo observations. The **All records** view explicitly labels mixed data, and forecasts require a single dataset when a market contains both sources.
 
 The importer recognizes common variants such as `Arrival_Date`, `State`, `District`, `Market`, `Commodity`, `Variety`, `Min_Price`, `Max_Price`, `Modal_Price`, and `Arrivals`. Prices are stored as **INR per quintal**. The optional `arrival_tonnes` field is treated as tonnes by this application; verify the source unit before using or labelling that metric. A template is available at `app/static/sample_import_template.csv` and from the Data desk.
 
@@ -170,7 +172,7 @@ Never commit `.env`, password material, database URLs or API keys.
 
 ## API overview
 
-All application APIs are prefixed with `/api/v1`. Market and ingestion APIs require an authenticated session cookie. Authentication endpoints are listed separately.
+Application APIs are prefixed with `/api/v1`. The signed-in market and ingestion endpoints require a session cookie. The GET endpoints for charts, comparisons, forecasts and filters are also available under `/api/v1/preview` against the isolated, read-only synthetic fixture. Market endpoints support `dataset=all|synthetic|imported`.
 
 | Method | Endpoint | Purpose | Auth |
 |---|---|---|---|
@@ -219,7 +221,7 @@ The detector processes each market's time series separately. For each observatio
 
 ### Forecasting
 
-The forecasting service uses lagged prices and simple calendar features in a Ridge regression pipeline. It reserves a later chronological holdout period, reports MAE/WAPE and compares performance to a naive last-observation baseline. It then fits on the available series for the requested short horizon. A model that does not beat the baseline should not be preferred to that baseline. Weather, policy, crop disease, transport, market holidays and other external drivers are not currently modelled.
+The forecasting service uses lagged prices and calendar features in a Ridge pipeline. It fits on the early portion of the series and evaluates recursive forecasts from rolling origins in the later portion. Each forecast and the last-observation baseline are scored against the quote exactly the selected number of calendar days later. Dates with no reported target are omitted, and the UI states how many holdout forecasts were evaluated. The final model is fit on the available single-source series for the outlook. The UI shows both estimates and identifies the method with lower holdout MAE. Weather, policy, crop disease, transport and market holidays are outside the model.
 
 ## Database and migrations
 

@@ -122,3 +122,42 @@ def test_expired_session_is_rejected_and_revoked(client):
     with factory() as db:
         session_row = db.scalar(select(UserSession))
         assert session_row.revoked_at is not None
+
+
+def test_public_preview_uses_isolated_fixture_and_workspace_filters_preserve_provenance(client):
+    from datetime import date
+
+    from app.models import MarketObservation
+
+    api, factory = client
+    with factory() as db:
+        for price, variety, synthetic in [(100, "Demo variety", True), (300, "Imported variety", False)]:
+            db.add(MarketObservation(
+                observation_date=date(2026, 1, 2), state="Karnataka", district="Test District",
+                market="Private fixture market", commodity="Tomato", variety=variety,
+                min_price=price, max_price=price, modal_price=price,
+                source="test", is_synthetic=synthetic,
+            ))
+        db.commit()
+
+    assert api.get("/api/v1/dashboard/summary").status_code == 401
+    preview = api.get("/api/v1/preview/dashboard/summary").json()
+    assert preview["data_mode"] == "synthetic" and preview["record_count"] > 2
+    names = api.get("/api/v1/preview/meta/filters").json()["markets"]
+    assert "Private fixture market" not in names
+    assert api.post("/api/v1/preview/ingestion/csv").status_code == 404
+    assert api.get("/api/v1/preview/ingestion/runs").status_code == 404
+    assert api.post("/api/v1/auth/signup", json={
+        "full_name": "Test Reviewer", "email": "review@example.com", "password": "StrongTestPass-2026!"
+    }).status_code == 201
+
+    combined = api.get("/api/v1/dashboard/summary").json()
+    assert combined["data_mode"] == "mixed" and combined["is_synthetic"]
+    assert combined["average_modal_price"] == 200
+    assert combined["synthetic_record_count"] == combined["imported_record_count"] == 1
+    for dataset, expected_price in [("synthetic", 100), ("imported", 300)]:
+        summary = api.get(f"/api/v1/dashboard/summary?dataset={dataset}").json()
+        assert summary["data_mode"] == dataset and summary["average_modal_price"] == expected_price
+        assert summary["record_count"] == 1
+        market = api.get(f"/api/v1/markets?dataset={dataset}").json()["markets"][0]
+        assert market["data_mode"] == dataset and market["modal_price"] == expected_price

@@ -42,6 +42,7 @@
           <button class="auth-submit" id="auth-submit" type="submit"><span id="auth-submit-label">Sign in to KAVREN</span><span aria-hidden="true">→</span></button>
           <div class="auth-message" id="auth-message" role="alert" aria-live="polite"></div>
         </form>
+        <button class="button-primary public-preview-button" id="public-preview" type="button">Explore sample dashboard <span aria-hidden="true">→</span></button><p class="public-preview-note">Read-only preview with synthetic Karnataka data.</p>
         <div class="auth-switch" id="auth-switch">New to KAVREN? <button type="button" data-auth-mode="signup">Create an account</button></div>
         <div class="auth-legal">By continuing, you agree to use market data responsibly. Forecasts and statistical alerts are decision-support tools, not guarantees.</div>
       </div>
@@ -59,8 +60,8 @@
         <button class="nav-item" data-page="signals"><span class="nav-icon">⌁</span> Signals & anomalies <span class="nav-count" id="signal-nav-count">—</span></button>
         <button class="nav-item" data-page="forecast"><span class="nav-icon">↗</span> Price outlook</button>
       </nav>
-      <div class="side-label side-label-spaced">DATA OPERATIONS</div>
-      <nav class="side-nav"><button class="nav-item" data-page="data"><span class="nav-icon">⇧</span> Data desk</button></nav>
+      <div class="side-label side-label-spaced" data-private>DATA OPERATIONS</div>
+      <nav class="side-nav" data-private><button class="nav-item" data-page="data"><span class="nav-icon">⇧</span> Data desk</button></nav>
       <div class="sidebar-bottom">
         <div class="source-card"><div class="source-heading"><span class="source-dot"></span> DATA ENVIRONMENT</div><strong id="source-label">Synthetic demo dataset</strong><p>Sample observations are clearly labelled. Import verified source data to extend the workspace.</p></div>
         <div class="sidebar-footer"><span>KAVREN</span><span>v1.1.0</span></div>
@@ -71,19 +72,20 @@
       <header class="topbar">
         <div class="crumb"><span>Workspace</span><b>/</b><strong id="breadcrumb-current">Overview</strong></div>
         <div class="topbar-right">
-          <span class="environment-pill"><i></i> MARKET DATA WORKSPACE</span>
+          <span class="environment-pill"><i></i> <span id="workspace-mode">MARKET DATA WORKSPACE</span></span>
           <div class="account-chip"><span class="avatar" id="user-initials">KV</span><span class="account-copy"><strong id="user-full-name">Your workspace</strong><small id="user-email">Signed in</small></span></div>
-          <button class="logout-button" id="logout-button" type="button">Sign out <span>↗</span></button>
+          <button class="logout-button" id="logout-button" type="button"><span id="logout-label">Sign out</span> <span aria-hidden="true">↗</span></button>
         </div>
       </header>
 
       <div class="page-wrap">
-        <div class="demo-banner" id="demo-banner"><span class="demo-banner-icon">i</span><span><strong>Synthetic demonstration data</strong> — figures are simulated and are not live market quotations.</span><a href="#" data-page-link="data">Import verified data →</a></div>
+        <div class="demo-banner" id="demo-banner"><span class="demo-banner-icon">i</span><span><span id="provenance-message">Synthetic demonstration data. Figures are simulated.</span></span><a href="#" data-page-link="data" data-private>Import verified data →</a></div>
         <section class="page-heading">
           <div><div class="eyebrow" id="page-eyebrow">KARNATAKA · AGRICULTURAL WHOLESALE</div><h1 id="page-title">Market overview<span class="heading-period">.</span></h1><p id="page-subtitle">A clear view of price movement, arrivals and market behaviour.</p></div>
           <div class="filters">
             <label><span>STATE</span><select id="state-filter" aria-label="Filter by state"><option>Karnataka</option></select></label>
             <label><span>COMMODITY</span><select id="commodity-filter" aria-label="Filter by commodity"><option>Tomato</option></select></label>
+            <label data-private><span>DATASET</span><select id="dataset-filter" aria-label="Filter by dataset"><option value="all">All records</option><option value="imported">Imported only</option><option value="synthetic">Synthetic only</option></select></label>
             <button class="icon-button" id="refresh-button" title="Refresh data" aria-label="Refresh data">↻</button>
           </div>
         </section>
@@ -91,7 +93,7 @@
         <section class="page-section active" id="page-overview">
           <div class="section-topline"><span class="section-caption">MARKET SNAPSHOT</span><span class="updated" id="last-updated">Awaiting data…</span></div>
           <div class="metric-grid">
-            <article class="metric-card metric-price"><div class="metric-top"><span>AVERAGE MODAL PRICE</span><span class="metric-icon icon-green">₹</span></div><div class="metric-value" id="metric-price">—</div><div class="metric-foot"><span id="metric-price-change" class="metric-change neutral">—</span><span>vs. 7 reporting days earlier</span></div></article>
+            <article class="metric-card metric-price"><div class="metric-top"><span>AVERAGE MODAL PRICE</span><span class="metric-icon icon-green">₹</span></div><div class="metric-value" id="metric-price">—</div><div class="metric-foot"><span id="metric-price-change" class="metric-change neutral">—</span><span id="comparison-date">Previous reporting date</span></div></article>
             <article class="metric-card metric-arrival"><div class="metric-top"><span>REPORTED ARRIVALS</span><span class="metric-icon icon-blue">⇣</span></div><div class="metric-value" id="metric-arrivals">—</div><div class="metric-foot"><span class="metric-note">Tonnes</span><span>latest reporting date</span></div></article>
             <article class="metric-card metric-market"><div class="metric-top"><span>ACTIVE MARKETS</span><span class="metric-icon icon-violet">⌖</span></div><div class="metric-value" id="metric-markets">—</div><div class="metric-foot"><span class="metric-note">Reporting locations</span><span>latest reporting date</span></div></article>
             <article class="metric-card metric-record"><div class="metric-top"><span>OBSERVATIONS</span><span class="metric-icon icon-orange">▤</span></div><div class="metric-value" id="metric-records">—</div><div class="metric-foot"><span class="metric-note">Historical records</span><span>selected state & commodity</span></div></article>
@@ -108,7 +110,7 @@
 
         <section class="page-section" id="page-markets"><div class="section-intro-row"><div><div class="section-caption">MARKET EXPLORER</div><h2>Compare reporting locations</h2><p>Rank markets by their latest modal price for the selected commodity.</p></div><span class="range-chip" id="market-count-chip">— MARKETS</span></div><article class="panel full-panel"><div class="table-scroll"><table><thead><tr><th>MARKET / DISTRICT</th><th>MODAL PRICE</th><th>MIN – MAX</th><th>VS STATE AVG.</th><th>ARRIVALS</th><th>DATE</th><th>DATA</th></tr></thead><tbody id="market-explorer-rows"><tr><td colspan="7" class="table-placeholder">Loading…</td></tr></tbody></table></div></article><div class="method-note"><strong>How to read this table</strong><span>Markets are sorted by latest modal price. The state comparison uses one latest observation per market, so dates may differ where reporting is delayed.</span></div></section>
 
-        <section class="page-section" id="page-signals"><div class="section-intro-row"><div><div class="section-caption">ANOMALY MONITOR</div><h2>Signals & unusual behaviour</h2><p>Signals compare each market's latest observation with its own trailing history.</p></div><span class="range-chip" id="signal-count-chip">— SIGNALS</span></div><div class="signal-explainer"><div class="explainer-mark">i</div><div><strong>Statistical flags, not proof of market manipulation.</strong><p>Price signals use a trailing median and median absolute deviation. Arrival signals compare reported quantity with its recent median. Verify source records and local context before acting.</p></div></div><div id="signals-list" class="signals-grid"><div class="panel chart-empty">Loading anomaly signals…</div></div></section>
+        <section class="page-section" id="page-signals"><div class="section-intro-row"><div><div class="section-caption">ANOMALY MONITOR</div><h2>Signals & unusual behaviour</h2><p>Recent signals compare reporting dates with prior observations from the same market and source type.</p></div><span class="range-chip" id="signal-count-chip">— SIGNALS</span></div><div class="signal-explainer"><div class="explainer-mark">i</div><div><strong>Statistical flags, not proof of market manipulation.</strong><p>Price signals use a trailing median and median absolute deviation. Arrival signals compare reported quantity with its recent median. Verify source records and local context before acting.</p></div></div><div id="signals-list" class="signals-grid"><div class="panel chart-empty">Loading anomaly signals…</div></div></section>
 
         <section class="page-section" id="page-forecast"><div class="section-intro-row"><div><div class="section-caption">EXPERIMENTAL MODEL</div><h2>Price outlook</h2><p>Short-horizon estimates with a time-based holdout evaluation.</p></div><span class="range-chip">RIDGE REGRESSION</span></div><div class="forecast-controls panel"><label><span>MARKET</span><select id="forecast-market"></select></label><label><span>HORIZON</span><select id="forecast-horizon"><option value="7">7 calendar days</option><option value="3">3 calendar days</option><option value="14">14 calendar days</option></select></label><button class="button-primary" id="run-forecast">Run evaluation</button></div><div id="forecast-output" class="forecast-output"><div class="panel chart-empty">Choose a market and run the evaluation.</div></div><div class="method-note"><strong>Model limitations</strong><span>Forecasts use lagged modal prices and simple seasonal features only. The validation period is later in time than training data, but market closures, weather, policy, arrivals and external shocks are not modelled. Do not treat estimates as guaranteed quotes.</span></div></section>
 

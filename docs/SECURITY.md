@@ -6,7 +6,7 @@
 - Browser sessions use cryptographically random opaque tokens. Only SHA-256 token digests are persisted in `user_sessions`.
 - Session cookies are HTTP-only, SameSite=Lax, path-scoped to `/`, expiry-limited and Secure automatically in production (or when explicitly configured).
 - Logout revokes the server-side session and clears the browser cookie. Expired sessions are rejected and revoked when presented; expired rows are cleaned during session creation.
-- All market and ingestion APIs require an authenticated user session. Health probes and auth entry points remain reachable as appropriate.
+- Workspace market and ingestion APIs require an authenticated session. The public preview exposes read endpoints backed by a separate, read-only SQLite snapshot from the repository fixture. It does not query the workspace database.
 - Email addresses are normalized to lowercase and protected by a database uniqueness constraint.
 - Login errors do not disclose whether an email address exists.
 - CSV upload is restricted to `.csv` and a configurable byte limit (`MAX_UPLOAD_MB`).

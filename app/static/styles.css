@@ -361,3 +361,12 @@ td:first-child { color: #385267; font-weight: 700; }
   .schema-list b, .schema-list em { display: none; }
   .page-footer { gap: 8px; flex-direction: column; }
 }
+
+.public-preview-button { width: 100%; justify-content: space-between; margin-top: 12px; }
+.public-preview-note { margin: 7px 0 0; color: #526979; font-size: 11px; text-align: center; }
+.demo-banner[data-mode="imported"] { border-color: #d7e6eb; background: #f1f8fa; color: #3a5969; }
+#logout-label { font-weight: 700; }
+@media (max-width: 520px) {
+  .filters { flex-wrap: wrap; }
+  .filters label { flex: 1 1 42%; }
+}

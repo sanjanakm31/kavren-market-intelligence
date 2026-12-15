@@ -6,18 +6,29 @@ const state = {
   markets: [],
   user: null,
   authMode: "login",
+  preview: false,
+  dataset: "all",
+  workspaceVersion: 0,
 };
 const $ = (selector) => document.querySelector(selector);
 const money = (value) => Number(value || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 });
 const decimal = (value, digits = 1) => Number(value || 0).toLocaleString("en-IN", { maximumFractionDigits: digits });
+const datasetLabels = { synthetic: "Synthetic", imported: "Imported", mixed: "Mixed sources" };
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;", "'":"&#39;"}[ch]));
 const dateLabel = (iso) => iso ? new Date(`${iso}T00:00:00`).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "2-digit" }) : "—";
 
 async function api(path, options = {}) {
-  const response = await fetch(`${API}${path}`, {
-    credentials: "same-origin",
+  const workspaceVersion = state.workspaceVersion;
+  const preview = state.preview && !path.startsWith("/auth/");
+  if (preview && (options.method || "GET").toUpperCase() !== "GET") {
+    throw new Error("The public preview is read-only.");
+  }
+  const prefix = preview ? `${API}/preview` : API;
+  const response = await fetch(`${prefix}${path}`, {
+    credentials: preview ? "omit" : "same-origin",
     ...options,
   });
+  if (workspaceVersion !== state.workspaceVersion) throw new Error("Please sign in again to continue this request.");
   let payload;
   try { payload = response.status === 204 ? {} : await response.json(); } catch { payload = {}; }
   if (!response.ok) {
@@ -30,7 +41,7 @@ async function api(path, options = {}) {
   return payload;
 }
 function query(extra = {}) {
-  const params = new URLSearchParams({ state: state.stateName, commodity: state.commodity, ...extra });
+  const params = new URLSearchParams({ state: state.stateName, commodity: state.commodity, dataset: state.dataset, ...extra });
   return `?${params.toString()}`;
 }
 function notify(message) {
@@ -62,14 +73,25 @@ function setAuthMode(mode) {
   $("#auth-message").className = "auth-message";
 }
 function showAuth(message = "") {
+  state.workspaceVersion += 1;
+  state.preview = false;
   state.user = null;
   $("#app-shell").hidden = true;
   $("#auth-screen").hidden = false;
   setAuthMode("login");
   $("#auth-message").textContent = message;
 }
-function showApp(user) {
+function showApp(user, preview = false) {
+  state.workspaceVersion += 1;
+  state.preview = preview;
+  state.dataset = preview ? "synthetic" : "all";
   state.user = user;
+  document.querySelectorAll("[data-private]").forEach(element => { element.hidden = preview; });
+  $("#dataset-filter").value = state.dataset;
+  $("#workspace-mode").textContent = preview ? "READ-ONLY SAMPLE" : "MARKET DATA WORKSPACE";
+  $("#logout-label").textContent = preview ? "Exit preview" : "Sign out";
+  setPage("overview");
+  renderProvenance(preview ? { data_mode: "synthetic" } : null);
   $("#auth-screen").hidden = true;
   $("#app-shell").hidden = false;
   const fullName = user.full_name || "KAVREN user";
@@ -122,12 +144,14 @@ async function submitAuth(event) {
   }
 }
 async function signOut() {
+  if (state.preview) { showAuth(); return; }
   try { await api("/auth/logout", { method: "POST" }); }
   catch (error) { console.warn("Sign-out request did not complete:", error); }
   showAuth("You have been signed out.");
 }
 
 function setPage(page) {
+  if (page === "data" && state.preview) return;
   state.currentPage = page;
   document.querySelectorAll(".page-section").forEach(el => el.classList.toggle("active", el.id === `page-${page}`));
   document.querySelectorAll(".nav-item").forEach(el => el.classList.toggle("active", el.dataset.page === page));
@@ -186,15 +210,43 @@ function renderMarketRows(rows, target, expanded = false) {
   target.innerHTML = rows.map(row => {
     const diff = Number(row.vs_state_average_pct || 0);
     const cls = diff > 0.5 ? "above" : diff < -0.5 ? "below" : "flat";
-    return `<tr><td><span class="market-name">${esc(row.market)}</span><span class="district-name">${esc(row.district)}</span></td><td class="price-cell">₹ ${money(row.modal_price)}</td>${expanded?`<td>₹ ${money(row.min_price)} – ₹ ${money(row.max_price)}</td>`:""}<td><span class="deviation ${cls}">${diff > 0 ? "+" : ""}${decimal(diff)}%</span></td><td>${row.arrival_tonnes == null ? "—" : `${decimal(row.arrival_tonnes)} t`}</td><td>${dateLabel(row.date)}</td>${expanded?`<td><span class="data-pill">${row.is_synthetic ? "SYNTHETIC" : "SOURCE"}</span></td>`:""}</tr>`;
+    return `<tr><td><span class="market-name">${esc(row.market)}</span><span class="district-name">${esc(row.district)}</span></td><td class="price-cell">₹ ${money(row.modal_price)}</td>${expanded?`<td>₹ ${money(row.min_price)} – ₹ ${money(row.max_price)}</td>`:""}<td><span class="deviation ${cls}">${diff > 0 ? "+" : ""}${decimal(diff)}%</span></td><td>${row.arrival_tonnes == null ? "—" : `${decimal(row.arrival_tonnes)} t`}</td><td>${dateLabel(row.date)}</td>${expanded?`<td><span class="data-pill">${esc(datasetLabels[row.data_mode] || "Unknown")}</span></td>`:""}</tr>`;
   }).join("");
 }
 function renderSignalRows(signals, target, limit = 4) {
   if (!signals.length) { target.innerHTML = '<div class="chart-empty">No qualifying signals found in the selected history.</div>'; return; }
-  target.innerHTML = signals.slice(0, limit).map(signal => `<div class="signal-row"><div class="signal-symbol ${signal.signal_type.includes("drop") ? "red" : ""}">${signal.signal_type.includes("drop") ? "↓" : "↑"}</div><div class="signal-copy"><strong>${esc(signal.market)} · ${esc(signal.signal_type.replaceAll("_", " "))}</strong><small>${dateLabel(signal.date)} · ${esc(signal.explanation)}</small></div><span class="signal-deviation">${signal.deviation_pct > 0 ? "+" : ""}${decimal(signal.deviation_pct)}%</span></div>`).join("");
+  target.innerHTML = signals.slice(0, limit).map(signal => `<div class="signal-row"><div class="signal-symbol ${signal.signal_type.includes("drop") ? "red" : ""}">${signal.signal_type.includes("drop") ? "↓" : "↑"}</div><div class="signal-copy"><strong>${esc(signal.market)} · ${esc(signal.signal_type.replaceAll("_", " "))}</strong><small>${dateLabel(signal.date)} · ${signal.is_synthetic ? "Synthetic" : "Imported"} · ${esc(signal.explanation)}</small></div><span class="signal-deviation">${signal.deviation_pct > 0 ? "+" : ""}${decimal(signal.deviation_pct)}%</span></div>`).join("");
 }
 
+function renderProvenance(summary) {
+  const mode = summary?.data_mode;
+  const messages = {
+    synthetic: "Synthetic demonstration data. All figures in this selection are simulated.",
+    mixed: "Mixed dataset. This selection contains synthetic and imported records. Use the dataset filter to compare them separately.",
+    imported: "Imported records. Check the source, reporting dates and units before making market decisions.",
+  };
+  $("#demo-banner").hidden = !mode;
+  $("#demo-banner").dataset.mode = mode ?? "";
+  $("#provenance-message").textContent = messages[mode] ?? "";
+  $("#source-label").textContent = mode ? datasetLabels[mode] : "No data for this selection";
+}
+
+function clearDashboard() {
+  for (const id of ["metric-price", "metric-price-change", "metric-arrivals", "metric-markets",
+                    "metric-records", "arrival-total", "trend-context", "trend-date-range", "comparison-date"]) {
+    $(`#${id}`).textContent = "—";
+  }
+  $("#last-updated").textContent = "No observations for this selection";
+  drawLineChart($("#price-chart"), [], "average_modal_price");
+  drawBars($("#arrival-chart"), [], "arrivals_tonnes");
+  renderMarketRows([], $("#overview-market-rows"));
+  renderSignalRows([], $("#overview-signals"));
+  $("#signal-nav-count").textContent = "0";
+}
+
+let dashboardRequest = 0;
 async function loadDashboard() {
+  const request = ++dashboardRequest;
   try {
     const [summary, trend, marketData, signalData] = await Promise.all([
       api(`/dashboard/summary${query()}`),
@@ -202,6 +254,7 @@ async function loadDashboard() {
       api(`/markets${query()}`),
       api(`/analytics/anomalies${query({ limit: 10 })}`),
     ]);
+    if (request !== dashboardRequest) return;
     $("#metric-price").textContent = `₹ ${money(summary.average_modal_price)}`;
     const change = Number(summary.price_change_pct || 0);
     const changeEl = $("#metric-price-change");
@@ -210,6 +263,7 @@ async function loadDashboard() {
     $("#metric-arrivals").textContent = `${decimal(summary.total_arrivals_tonnes)} t`;
     $("#metric-markets").textContent = summary.active_markets;
     $("#metric-records").textContent = money(summary.record_count);
+    $("#comparison-date").textContent = summary.previous_comparison_date ? `vs. ${dateLabel(summary.previous_comparison_date)}` : "No earlier quote";
     $("#last-updated").textContent = `Latest reporting date · ${dateLabel(summary.latest_date)}`;
     $("#arrival-total").textContent = `${decimal(summary.total_arrivals_tonnes)} t`;
     $("#trend-context").textContent = `${trend.data.length} reporting dates`;
@@ -219,11 +273,12 @@ async function loadDashboard() {
     renderMarketRows(marketData.markets.slice(0, 6), $("#overview-market-rows"));
     renderSignalRows(signalData.signals, $("#overview-signals"), 4);
     $("#signal-nav-count").textContent = signalData.signals.length;
-    $("#demo-banner").style.display = summary.is_synthetic ? "flex" : "none";
-    $("#source-label").textContent = summary.is_synthetic ? "Synthetic demo dataset" : "Imported market dataset";
+    renderProvenance(summary);
   } catch (error) {
-    if (!error.message.includes("sign in")) notify(error.message);
-    console.error(error);
+    if (request !== dashboardRequest || error.message.includes("sign in")) return;
+    clearDashboard();
+    renderProvenance(null);
+    notify(error.message);
   }
 }
 async function loadMarkets() {
@@ -243,7 +298,7 @@ async function loadSignals() {
       $("#signals-list").innerHTML = '<div class="panel chart-empty">No qualifying signals found. This does not prove that unusual market activity is absent; it means the current rules did not flag the selected history.</div>';
       return;
     }
-    $("#signals-list").innerHTML = data.signals.map(signal => `<article class="panel signal-card"><div class="signal-card-top"><span class="signal-type"><span class="signal-symbol ${signal.signal_type.includes("drop")?"red":""}">${signal.signal_type.includes("drop")?"↓":"↑"}</span>${esc(signal.signal_type.replaceAll("_"," "))}</span><span class="severity ${esc(signal.severity)}">${esc(signal.severity)} priority</span></div><h3>${esc(signal.market)} <span class="district-name">${esc(signal.district)}</span></h3><p>${esc(signal.explanation)}</p><div class="signal-stats"><div><span>OBSERVED</span><strong>${signal.signal_type.startsWith("price")?`₹ ${money(signal.observed_value)}`:`${decimal(signal.observed_value)} t`}</strong></div><div><span>BASELINE</span><strong>${signal.signal_type.startsWith("price")?`₹ ${money(signal.baseline_value)}`:`${decimal(signal.baseline_value)} t`}</strong></div><div><span>DEVIATION</span><strong>${signal.deviation_pct>0?"+":""}${decimal(signal.deviation_pct)}%</strong></div><div><span>DATE</span><strong>${dateLabel(signal.date)}</strong></div></div></article>`).join("");
+    $("#signals-list").innerHTML = data.signals.map(signal => `<article class="panel signal-card"><div class="signal-card-top"><span class="signal-type"><span class="signal-symbol ${signal.signal_type.includes("drop")?"red":""}">${signal.signal_type.includes("drop")?"↓":"↑"}</span>${esc(signal.signal_type.replaceAll("_"," "))}</span><span class="severity ${esc(signal.severity)}">${esc(signal.severity)} priority</span></div><h3>${esc(signal.market)} <span class="district-name">${esc(signal.district)} · ${signal.is_synthetic ? "Synthetic" : "Imported"}</span></h3><p>${esc(signal.explanation)}</p><div class="signal-stats"><div><span>OBSERVED</span><strong>${signal.signal_type.startsWith("price")?`₹ ${money(signal.observed_value)}`:`${decimal(signal.observed_value)} t`}</strong></div><div><span>BASELINE</span><strong>${signal.signal_type.startsWith("price")?`₹ ${money(signal.baseline_value)}`:`${decimal(signal.baseline_value)} t`}</strong></div><div><span>DEVIATION</span><strong>${signal.deviation_pct>0?"+":""}${decimal(signal.deviation_pct)}%</strong></div><div><span>DATE</span><strong>${dateLabel(signal.date)}</strong></div></div></article>`).join("");
   } catch (error) { if (!error.message.includes("sign in")) notify(error.message); }
 }
 async function populateForecastMarkets() {
@@ -252,9 +307,11 @@ async function populateForecastMarkets() {
     state.markets = data.markets;
     const select = $("#forecast-market");
     const previous = select.value;
-    select.innerHTML = data.markets.map(market => `<option value="${esc(market.market)}">${esc(market.market)} · ₹ ${money(market.modal_price)}</option>`).join("");
-    if (data.markets.some(market => market.market === previous)) select.value = previous;
-    else if (data.markets.some(market => market.market === "Bengaluru")) select.value = "Bengaluru";
+    const valueFor = market => JSON.stringify([market.market, market.district]);
+    select.innerHTML = data.markets.map(market => `<option value="${esc(valueFor(market))}">${esc(market.market)} · ${esc(market.district)} · ₹ ${money(market.modal_price)}</option>`).join("");
+    const defaultMarket = data.markets.find(market => market.market === "Bengaluru");
+    if (data.markets.some(market => valueFor(market) === previous)) select.value = previous;
+    else if (defaultMarket) select.value = valueFor(defaultMarket);
     runForecast();
   } catch (error) { if (!error.message.includes("sign in")) notify(error.message); }
 }
@@ -263,15 +320,39 @@ async function runForecast() {
   button.disabled = true;
   button.textContent = "Evaluating…";
   try {
-    const market = $("#forecast-market").value || "Bengaluru";
+    const selection = $("#forecast-market").value;
+    if (!selection) {
+      $("#forecast-output").innerHTML = '<div class="panel chart-empty">No market observations for this selection.</div>';
+      return;
+    }
+    const [market, district] = JSON.parse(selection);
     const horizon = $("#forecast-horizon").value;
-    const data = await api(`/analytics/forecast${query({ market, horizon })}`);
+    const data = await api(`/analytics/forecast${query({ market, district, horizon })}`);
     if (!data.available) {
       $("#forecast-output").innerHTML = `<article class="panel chart-empty">${esc(data.reason)}</article>`;
       return;
     }
-    const beat = data.beats_naive_baseline;
-    $("#forecast-output").innerHTML = `<div class="forecast-metrics"><article class="panel forecast-metric"><span>MODEL VALIDATION MAE</span><strong>₹ ${money(data.validation_mae)}</strong></article><article class="panel forecast-metric"><span>NAIVE BASELINE MAE</span><strong>₹ ${money(data.naive_baseline_mae)}</strong></article><article class="panel forecast-metric"><span>VALIDATION WAPE</span><strong>${decimal(data.wape_pct)}%</strong></article><article class="panel forecast-metric"><span>MODEL VS BASELINE</span><strong style="color:${beat?'#16835f':'#bb843b'}">${beat?'Outperformed':'Did not beat'}</strong></article></div><article class="panel forecast-detail"><div class="forecast-detail-header"><div><h3>${esc(data.market)} · ${esc(data.commodity)}</h3><p>Last observed quote ${dateLabel(data.last_observation_date)} · ₹ ${money(data.last_observed_modal_price)} per quintal</p></div><span class="range-chip">${data.observations_used} OBSERVATIONS</span></div><div class="table-scroll forecast-table"><table><thead><tr><th>INDICATIVE DATE</th><th>ESTIMATED MODAL PRICE</th></tr></thead><tbody>${data.forecast.map(item=>`<tr><td>${dateLabel(item.date)}</td><td class="price-cell">₹ ${money(item.predicted_modal_price)}</td></tr>`).join("")}</tbody></table></div></article><div class="model-warning">${esc(data.caveat)} The model ${beat?'beat':'did not beat'} the last-observation baseline on its holdout set. Prefer the baseline when this model fails to improve on it.</div>`;
+    const preferred = data.preferred_method === "ridge" ? "Ridge" : "Last observed price";
+    $("#forecast-output").innerHTML = `
+      <div class="forecast-metrics">
+        <article class="panel forecast-metric"><span>${data.horizon_days}-DAY RIDGE MAE</span><strong>₹ ${money(data.validation_mae)}</strong></article>
+        <article class="panel forecast-metric"><span>${data.horizon_days}-DAY BASELINE MAE</span><strong>₹ ${money(data.naive_baseline_mae)}</strong></article>
+        <article class="panel forecast-metric"><span>RIDGE VALIDATION WAPE</span><strong>${decimal(data.wape_pct)}%</strong></article>
+        <article class="panel forecast-metric"><span>LOWEST HOLDOUT ERROR</span><strong>${preferred}</strong></article>
+      </div>
+      <article class="panel forecast-detail">
+        <div class="forecast-detail-header">
+          <div><h3>${esc(data.market)} · ${esc(data.commodity)}</h3>
+            <p>Last observed quote ${dateLabel(data.last_observation_date)} · ₹ ${money(data.last_observed_modal_price)} per quintal</p>
+            <p>${data.validation_samples} evaluated ${data.horizon_days}-day forecasts · ${esc(datasetLabels[data.data_mode])} dataset</p></div>
+          <span class="range-chip">${data.observations_used} OBSERVATIONS</span>
+        </div>
+        <div class="table-scroll forecast-table"><table>
+          <thead><tr><th>INDICATIVE DATE</th><th>RIDGE ESTIMATE</th><th>LAST-PRICE BASELINE</th></tr></thead>
+          <tbody>${data.forecast.map(item => `<tr><td>${dateLabel(item.date)}</td><td class="price-cell">₹ ${money(item.predicted_modal_price)}</td><td>₹ ${money(item.baseline_modal_price)}</td></tr>`).join("")}</tbody>
+        </table></div>
+      </article>
+      <div class="model-warning">${esc(data.caveat)}</div>`;
   } catch (error) {
     $("#forecast-output").innerHTML = `<article class="panel chart-empty">${esc(error.message)}</article>`;
   } finally {
@@ -339,6 +420,10 @@ function bindWorkspaceEvents() {
     state.commodity = event.target.value;
     refreshAll();
   });
+  $("#dataset-filter").addEventListener("change", event => {
+    state.dataset = event.target.value;
+    refreshAll();
+  });
   $("#refresh-button").addEventListener("click", refreshAll);
   $("#run-forecast").addEventListener("click", runForecast);
   $("#upload-form").addEventListener("submit", uploadCsv);
@@ -347,11 +432,10 @@ function bindWorkspaceEvents() {
   $("#logout-button").addEventListener("click", signOut);
 }
 async function initializeWorkspace() {
-  if (state.workspaceReady) return;
-  state.workspaceReady = true;
-  bindWorkspaceEvents();
+  const workspaceVersion = state.workspaceVersion;
   try {
     const meta = await api("/meta/filters");
+    if (workspaceVersion !== state.workspaceVersion) return;
     if (meta.states.length) $("#state-filter").innerHTML = meta.states.map(item => `<option value="${esc(item)}">${esc(item)}</option>`).join("");
     state.stateName = meta.default_state || meta.states[0] || "Karnataka";
     $("#state-filter").value = state.stateName;
@@ -370,6 +454,10 @@ async function initialize() {
     if (trigger) setAuthMode(trigger.dataset.authMode);
   });
   $("#auth-form").addEventListener("submit", submitAuth);
+  bindWorkspaceEvents();
+  $("#public-preview").addEventListener("click", () => {
+    showApp({full_name: "Sample workspace", email: "Synthetic data"}, true);
+  });
   try {
     const data = await api("/auth/me");
     showApp(data.user);
